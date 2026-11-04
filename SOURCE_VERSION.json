@@ -1,0 +1,18 @@
+{
+  "site": "TRACE — Visual Source Preview",
+  "source_url": "https://trace-visual-source-preview.tianjiu070.chatgpt.site",
+  "source_version": 1,
+  "source_commit": "83a669435309982c2d2123cde85cfa30a4e510db",
+  "prepared": "2026-11-04",
+  "edition": "GitHub Pages",
+  "changes": [
+    "Repository-relative assets and /studio/ entry",
+    "Static build and GitHub Pages workflow",
+    "Configurable metadata endpoint; static fallback when absent"
+  ],
+  "preserved": [
+    "Original hosted site and source",
+    "Existing appearance, interactions, demo projects and bundled media"
+  ]
+}
+

@@ -1,0 +1,11 @@
+dist/
+node_modules/
+.openai/
+.git/
+.env
+.env.*
+!.env.example
+*.log
+*.zip
+*.tar.gz
+

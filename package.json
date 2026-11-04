@@ -1,0 +1,17 @@
+{
+  "name": "trace-visual-source-preview",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "The latest TRACE website, prepared for GitHub Pages.",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "node prepare-site.mjs",
+    "test": "node run-checks.mjs",
+    "dev": "node preview.mjs",
+    "preview": "node preview.mjs --static"
+  }
+}
+
