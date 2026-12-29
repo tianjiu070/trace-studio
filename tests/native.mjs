@@ -77,7 +77,7 @@ async function popup(page) {
         return {
           status:document.querySelector('#status').textContent,
           message:document.querySelector('#notice').textContent,
-          focus:win.focused,popupFocus:document.hasFocus(),type:win.type,window:win.id,tab:tab?.id,
+          focus:win.focused,popupFocus:document.hasFocus(),popups:(await chrome.runtime.getContexts({contextTypes:['POPUP']})).map(c=>({type:c.contextType,document:!!c.documentId,url:!!c.documentUrl,window:c.windowId})),type:win.type,window:win.id,tab:tab?.id,
           current:tab?.windowId,idle:await chrome.idle.queryState(60),
           hasURL:!!tab?.url,tabState:tab?.status,
           session:(await chrome.storage.session.get('session')).session

@@ -47,9 +47,14 @@ async function actionTarget(msg,sender) {
   if (!win || win.type!=='normal' || win.incognito || win.state==='minimized' ||
       await chrome.idle.queryState(60)!=='active') reject('Open TRACE in an active regular window.');
   if (!win.focused) {
-    if (!sender.documentId || !msg.popupFocused) reject('Focus the toolbar popup to approve this page.');
-    const contexts=await chrome.runtime.getContexts({contextTypes:['POPUP'],documentIds:[sender.documentId]});
-    if (!contexts.some(c=>c.documentId===sender.documentId && c.contextType==='POPUP'))
+    // Extension UI messages may lack MessageSender.documentId. Verify the
+    // single live toolbar document by URL and type, reject browser tabs, and
+    // require a matching documentId whenever the sender supplies it.
+    if (sender.tab || !msg.popupFocused) reject('Focus the toolbar popup to approve this page.');
+    const contexts=await chrome.runtime.getContexts({contextTypes:['POPUP'],documentUrls:[ui[0]]});
+    const [c]=contexts;
+    if (contexts.length!==1 || c.contextType!=='POPUP' || c.documentUrl!==ui[0] ||
+        c.incognito || (sender.documentId && c.documentId!==sender.documentId))
       reject('Use the active toolbar popup.');
   }
   const [tab]=await chrome.tabs.query({active:true,windowId:win.id});

@@ -157,9 +157,11 @@ test('toolbar can authorize while it owns focus, but recording awaits browser fo
   const sender={id:chrome.runtime.id,url:chrome.runtime.getURL('capture/popup.html'),documentId:'ui'};
   const args={op:'start',pid,id:1,challenge:'A',proof:await fingerprint(item,'A'),popupFocused:true};
   assert.equal((await send(args,sender)).ok,false);
-  chrome.runtime.getContexts=async()=>[{contextType:'POPUP',documentId:'ui'}];
+  chrome.runtime.getContexts=async()=>[{contextType:'POPUP',documentId:'ui',documentUrl:sender.url}];
+  assert.equal((await send(args,{...sender,tab:{id:1}})).ok,false);
+  assert.equal((await send(args,{...sender,documentId:'wrong'})).ok,false);
   assert.equal((await send({...args,popupFocused:false},sender)).ok,false);
-  assert.equal((await send(args,sender)).ok,true);
+  assert.equal((await send(args,{...sender,documentId:undefined})).ok,true);
   assert.equal((await read()).session.focus,null);
   assert.equal(state.badge,'WAIT');
   assert.equal((await send({...args,op:'save',label:'Paper'},sender)).ok,true);
