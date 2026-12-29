@@ -5,6 +5,7 @@ const el = id => document.getElementById(id);
 const show = (id, visible) => { el(id).hidden = !visible; };
 let page, current, session, busy = false;
 const challenge = crypto.randomUUID();
+const toolbar = chrome.runtime.connect({name:'toolbar'});
 window.addEventListener('error',()=>tell('Reopen the extension to refresh this page.',true));
 
 function tell(text, error=false) {
@@ -27,6 +28,7 @@ async function refresh() {
   el('scope').textContent = !safe ? 'Open the extension on a regular, non-sensitive web page.' :
     !current ? 'Create or import a project before recording.' :
     session?.paused ? 'Recording is paused. No time is counted.' :
+    granted && !live ? 'Page '+granted+' approved. Return to the page to count active time.' :
     live ? 'Page '+granted+' is approved. Navigation or reload ends permission.' :
     'Allow only this tab until navigation, reload or End. Other pages need separate approval.';
   const select = el('projects');
@@ -40,7 +42,7 @@ async function refresh() {
   show('pause',session && !session.paused);
   show('resume',session?.paused);
   show('end',session);
-  show('markers',live);
+  show('markers',granted && !session.paused);
   show('confirm',false);
   el('count').textContent = current ? current.events.length+' events' : 'No project';
   el('open').disabled = el('export').disabled = !current;
@@ -69,15 +71,15 @@ el('create').onsubmit = e=>{
 };
 el('projects').onchange = e=>run(()=>request('select',{pid:e.target.value}));
 for (const op of ['start','allow','pause','resume','end'])
-  el(op).onclick = ()=>run(()=>request(op,{...page,pid:current.id}));
+  el(op).onclick = ()=>run(()=>request(op,{...page,pid:current.id,popupFocused:document.hasFocus()}));
 for (const [op,title] of Object.entries({save:'Reference',point:'Turning point',deliver:'Outcome'})) {
   el(op).onclick = ()=>run(async()=>{
-    await request(op,{pid:current.id,id:page.id,label:el('label').value.trim() || title+' '+(current.events.length+1)});
+    await request(op,{...page,pid:current.id,popupFocused:document.hasFocus(),label:el('label').value.trim() || title+' '+(current.events.length+1)});
     el('label').value='';
   },title+' saved.');
 }
 el('open').onclick=()=>chrome.tabs.create({url:chrome.runtime.getURL('capture/studio.html')+'?project='+current.id});
-el('demo').onclick=()=>chrome.tabs.create({url:chrome.runtime.getURL('index.html')});
+el('demo').onclick=()=>chrome.tabs.create({url:chrome.runtime.getURL('capture/studio.html')+'?sample=1'+(current?'&project='+current.id:'')});
 el('data').onclick=()=>{
   el('tools').hidden=!el('tools').hidden;
   el('data').setAttribute('aria-expanded',String(!el('tools').hidden));

@@ -87,7 +87,9 @@ test('worker serializes foreground, idle, pause, navigation revocation, import a
   assert.ok((await fire('start',await proof(first))).ok);
   assert.equal(state.badge,'REC');
   assert.ok(state.alarm);
-  await Promise.all(['A','B'].map(label=>fire('save',{id:1,label})));
+  const token=await proof(first);
+  const saved=await Promise.all(['A','B'].map(label=>fire('save',{...token,label})));
+  assert.ok(saved.every(r=>r.ok));
   activate(second);
   assert.equal((await read()).session.focus,null);
   assert.equal(state.badge,'WAIT');
@@ -140,8 +142,32 @@ test('storage failure stops capture and leaves last durable archive intact',asyn
   await send({op:'start',pid,id:9,challenge:'test',proof:await fingerprint(tab(9),'test')});
   const previous=await read();
   chrome.storage.local.set=async()=>{throw new Error('quota');};
-  assert.equal((await send({op:'save',id:9,pid,label:'Test'})).ok,false);
+  assert.equal((await send({op:'save',id:9,pid,label:'Test',challenge:'test',proof:await fingerprint(tab(9),'test')})).ok,false);
   assert.equal((await read()).session,null);
   assert.deepEqual((await read()).projects,previous.projects);
   assert.equal(state.badge,'');
+});
+
+test('toolbar can authorize while it owns focus, but recording awaits browser focus',async()=>{
+  const {activate,chrome,read,send,state}=await platform();
+  const item=tab(1);
+  activate(item);
+  state.focus=false;
+  const {selected:pid}=(await send({op:'create',name:'Study'})).data;
+  const sender={id:chrome.runtime.id,url:chrome.runtime.getURL('capture/popup.html'),documentId:'ui'};
+  const args={op:'start',pid,id:1,challenge:'A',proof:await fingerprint(item,'A'),popupFocused:true};
+  assert.equal((await send(args,sender)).ok,false);
+  chrome.runtime.getContexts=async()=>[{contextType:'POPUP',documentId:'ui'}];
+  assert.equal((await send({...args,popupFocused:false},sender)).ok,false);
+  assert.equal((await send(args,sender)).ok,true);
+  assert.equal((await read()).session.focus,null);
+  assert.equal(state.badge,'WAIT');
+  assert.equal((await send({...args,op:'save',label:'Paper'},sender)).ok,true);
+  assert.equal((await read()).projects[0].events[0].ms,0);
+  state.focus=true;
+  chrome.windows.onFocusChanged.emit(1);
+  const live=await read();
+  assert.equal(live.session.focus.id,1);
+  assert.equal(live.projects[0].events.length,2);
+  assert.equal(state.badge,'REC');
 });

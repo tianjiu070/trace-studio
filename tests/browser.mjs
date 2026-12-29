@@ -20,7 +20,7 @@ context.setDefaultTimeout(5000);
 const {chrome,state,activate,send,read}=await platform(origin);
 const external=[],errors=[];
 const manifest=JSON.parse(fs.readFileSync(path.join(root,'manifest.json')));
-const types={'.html':'text/html','.js':'text/javascript','.css':'text/css','.png':'image/png','.jpg':'image/jpeg','.svg':'image/svg+xml'};
+const types={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript','.css':'text/css','.png':'image/png','.jpg':'image/jpeg','.svg':'image/svg+xml'};
 const screenshot=async (page,name,options={})=>page.screenshot({animations:'disabled',path:path.join(out,name+'.png'),...options});
 const getBase=file=>execFileSync('git',['show',base+':'+file],{cwd:root,maxBuffer:6*1024*1024});
 const baseline=process.env.TRACE_COMPARE==='1';
@@ -50,7 +50,7 @@ async function installUI(page) {
   await page.addInitScript(prefix=>{
     window.chrome=window.chrome||{};
     Object.assign(window.chrome,{
-      runtime:{sendMessage:window.fixtureSend,getURL:path=>prefix+path},
+      runtime:{connect:()=>({}),sendMessage:window.fixtureSend,getURL:path=>prefix+path},
       tabs:{query:window.fixtureQuery,create:window.fixtureOpen},
       storage:{onChanged:{addListener(fn){window.fixtureChanged=fn;}}}
     });
@@ -181,6 +181,13 @@ try {
   assert.equal(device.nodes.length,6);
   assert.equal(device.edges.filter(e=>e.type==='sequence').length,2);
   assert.doesNotMatch(JSON.stringify(device),/vellum|Paper|private/);
+  await studio.click('#samples');
+  await studio.waitForSelector('[data-local-mode]');
+  assert.equal(await studio.locator('[data-project]').count(),5);
+  assert.ok(!(await studio.locator('body').innerText()).includes('Paper & Light'));
+  await studio.click('[data-local-mode]');
+  await studio.waitForSelector('[data-pin="p1"][aria-label*="vellum"]');
+  assert.equal(await studio.locator('[data-project]').count(),1);
   await popup.setInputFiles('#file',{name:'test.json',mimeType:'application/json',buffer:Buffer.from(content)});
   await popup.getByText('Imported as a separate project.').waitFor();
   assert.equal((await read()).projects.length,2);
@@ -192,6 +199,7 @@ try {
   }
   await studio.getByText('No local project.').waitFor();
   assert.deepEqual(await popup.evaluate(()=>Object.keys(localStorage).filter(k=>k.startsWith('trace-edits'))),[]);
+  if (process.env.TRACE_STRESS==='1') await (await import('./motion.mjs')).motionCheck(studio,send,origin);
   assert.deepEqual(external,[]);
   assert.deepEqual(errors,[]);
   console.log('Browser UI passed: popup → 7 events → 6 nodes on 4 layers → workflow, edit persistence, story, SVG, device JSON, restore, clear. No external requests.');

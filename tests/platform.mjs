@@ -31,7 +31,7 @@ export async function platform(origin='chrome-extension://trace-test/') {
   }
   const state={focus:true,idle:'active',tab:undefined,badge:'',alarm:null};
   const chrome={
-    runtime:{id:'trace-test',onMessage:signal(),onStartup:signal(),onInstalled:signal(),getURL:path=>origin+path},
+    runtime:{id:'trace-test',onConnect:signal(),getContexts:async()=>[],onMessage:signal(),onStartup:signal(),onInstalled:signal(),getURL:path=>origin+path},
     storage:{local:area('local'),session:area('session'),onChanged:changed},
     tabs:{query:async()=>state.tab?[state.tab]:[],onUpdated:signal(),onRemoved:signal(),onActivated:signal(),onReplaced:signal()},
     windows:{getLastFocused:async()=>({id:1,type:'normal',focused:state.focus}),onFocusChanged:signal(),WINDOW_ID_NONE:-1},

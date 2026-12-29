@@ -77,7 +77,7 @@ async function popup(page) {
         return {
           status:document.querySelector('#status').textContent,
           message:document.querySelector('#notice').textContent,
-          focus:win.focused,type:win.type,window:win.id,tab:tab?.id,
+          focus:win.focused,popupFocus:document.hasFocus(),type:win.type,window:win.id,tab:tab?.id,
           current:tab?.windowId,idle:await chrome.idle.queryState(60),
           hasURL:!!tab?.url,tabState:tab?.status,
           session:(await chrome.storage.session.get('session')).session
@@ -125,8 +125,8 @@ try {
   await first.click('#start');
   await first.click('#save');
   await until(async()=> (await read()).some(v=>v.type==='save'),'reference');
-  assert.equal(await badge(),'REC');
   await first.close();
+  await until(async()=>await badge()==='REC','approved foreground recording');
   await wait(500);
   await b.bringToFront();
   await until(async()=>await badge()==='WAIT','unapproved tab excluded');

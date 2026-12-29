@@ -38,7 +38,28 @@ async function settle(p,s,now,skip=false) {
   transition(p,s,tab?.id,now);
 }
 
-async function perform(msg) {
+// On some desktops the toolbar popup itself takes focus from the browser
+// window. Only a verified, focused action popup may authorize or mark the
+// active tab then. This never qualifies as browser foreground for dwell.
+async function actionTarget(msg,sender) {
+  if (sender?.url!==ui[0]) reject('Use the toolbar popup on the page.');
+  const win=await chrome.windows.getLastFocused();
+  if (!win || win.type!=='normal' || win.incognito || win.state==='minimized' ||
+      await chrome.idle.queryState(60)!=='active') reject('Open TRACE in an active regular window.');
+  if (!win.focused) {
+    if (!sender.documentId || !msg.popupFocused) reject('Focus the toolbar popup to approve this page.');
+    const contexts=await chrome.runtime.getContexts({contextTypes:['POPUP'],documentIds:[sender.documentId]});
+    if (!contexts.some(c=>c.documentId===sender.documentId && c.contextType==='POPUP'))
+      reject('Use the active toolbar popup.');
+  }
+  const [tab]=await chrome.tabs.query({active:true,windowId:win.id});
+  if (!tab || tab.incognito || tab.id!==msg.id || !msg.proof ||
+      await fingerprint(tab,msg.challenge)!==msg.proof)
+    reject('This page changed or is unavailable. Open TRACE on the page again.');
+  return {tab,focused:win.focused};
+}
+
+async function perform(msg,sender) {
   let {session:s=null} = await memory.get('session');
   const {op} = msg;
   if (op === 'pulse' && (!s || s.paused)) return;
@@ -68,13 +89,14 @@ async function perform(msg) {
     changed = true;
   } else if (op === 'start' || op === 'allow') {
     if (!p || p.id !== msg.pid || (op === 'start' ? !!s : !s || s.paused)) reject('Check the selected project and session.');
-    const tab = await foreground();
-    // The popup supplies a per-open challenge fingerprint, never a raw URL.
-    if (!tab || tab.id !== msg.id || !msg.proof || await fingerprint(tab,msg.challenge) !== msg.proof)
-      reject('This page changed or is unavailable. Open TRACE on the page again.');
+    const {tab,focused}=await actionTarget(msg,sender);
     if (!s) s = start(p);
     approve(p,s,tab.id,await fingerprint(tab,p.salt));
     transition(p,s,tab.id,now);
+    if (!focused) {
+      s.pending={...s.focus};
+      transition(p,s,null,now);
+    }
     changed = update = true;
   } else if (op === 'pulse' || op === 'revoke') {
     if (!s) return;
@@ -92,7 +114,11 @@ async function perform(msg) {
       await settle(p,s,now);
     } else if (['save','point','deliver'].includes(op)) {
       await settle(p,s,now);
-      mark(p,s,msg.id,op,msg.label,now);
+      const {tab}=await actionTarget(msg,sender);
+      const page=s.grants[tab.id];
+      if (!page || await fingerprint(tab,p.salt)!==p.pages[page-1])
+        reject('Authorize the current page before marking it.');
+      mark(p,s,msg.id,op,msg.label,now,page);
     } else reject('Unknown action.');
     changed = update = true;
   }
@@ -119,7 +145,7 @@ async function stop() {
 chrome.runtime.onMessage.addListener((msg,sender,reply)=>{
   if (sender.id !== chrome.runtime.id || !ui.includes(sender.url?.split(/[?#]/)[0]) || sender.tab?.incognito) return false;
   enqueue(async()=>{
-    try { reply({ok:true, data:await perform(msg)}); }
+    try { reply({ok:true, data:await perform(msg,sender)}); }
     catch (error) {
       if (/full/.test(error.message)) await stop();
       reply({ok:false, error:error.message});
@@ -135,6 +161,10 @@ function signal(msg) {
   });
 }
 
+chrome.runtime.onConnect.addListener(port=>{
+  if (port.name==='toolbar' && port.sender?.url===ui[0])
+    port.onDisconnect.addListener(()=>signal({op:'pulse'}));
+});
 chrome.tabs.onActivated.addListener(({tabId})=>signal({op:'pulse',id:tabId}));
 chrome.tabs.onRemoved.addListener(id=>signal({op:'revoke',id}));
 chrome.tabs.onReplaced.addListener((_,id)=>signal({op:'revoke',id}));

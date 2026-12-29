@@ -13,3 +13,12 @@
 .capture-map .atlas-lines path.sequence-line{stroke-width:1.4}
 .capture-reason{padding:12px 14px;background:#e9ede3;border-radius:12px;margin:0 0 16px;font-size:12px;line-height:1.6}
 @media(max-width:780px){.capture-map small,.scene-tools [data-live-map] .icon{display:none}}
+
+.spatial-overview .scene.dragging .world{transition:none;animation:none}
+.spatial-overview canvas.threads{display:block}
+.spatial-overview .world{animation-duration:.72s}
+.spatial-overview .scene:not(.merged) .signature-card{pointer-events:none}
+.atlas-world{will-change:transform}
+@media(prefers-reduced-motion:reduce){
+  .app *,.app *::before,.app *::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+}

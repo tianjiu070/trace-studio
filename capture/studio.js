@@ -1,11 +1,9 @@
 // Loaded *only* by the extension entry. Reuse the shipped studio's classic-script
 // hooks and state; the published HTML, studio bundle and styles stay byte-identical.
+import {installMotion} from './motion.js';
 import {mapTrace,deviceTrace} from './model.js';
 import {request,saveFile,editKey} from './client.js';
 
-// Cancel the hidden demo's startup frame before installing the live model.
-cancelAnimationFrame(linkFrame);
-resizeObserver?.disconnect();
 const base = {render,overview,atlasGeometry,atlasMaterial,recallReference,sourceVisual,
   sourceLabel,buildTraceTopology,signatureArtwork,work,atlasAssistant};
 const originals = new Map();
@@ -13,15 +11,6 @@ const versions = new Map();
 let session, inMap = false, refreshing = false, again = false;
 let active = new URLSearchParams(location.search).get('project');
 const editorKeys = ['title','body','stage','from','curated','archived','position'];
-
-// The document base points at the shared assets one level up. Keep every
-// hash route inside this trusted extension page, including refresh and back.
-collectionSetHash = hash=>{
-  if (location.hash===hash) return;
-  const url=new URL(location.href);
-  url.hash=hash;
-  history.pushState(null,'',url);
-};
 
 function hydrate(raw) {
   const p = mapTrace(raw);
@@ -95,7 +84,7 @@ async function refresh(force=false) {
       originals.clear();
       versions.clear();
       thoughtState.metadata.clear();
-      traceGraphCache=null;
+      releaseGraphics();
       db = {projects:[],templates:[]};
       undoDb=null;
       $('#review').close();
@@ -139,8 +128,7 @@ seed = function () {
 
 // Apply measured weights to the real pins, strands, and folded mark. Auxiliary
 // filaments keep the original aesthetic and never enter the device evidence graph.
-buildTraceTopology = function (items, position, salt) {
-  const graph=base.buildTraceTopology(items,position,salt);
+function weightGraph(graph,items) {
   const weights=new Map(items.map(v=>[v.id,v.weight||1]));
   for (const n of graph.vertices) if (n.record) n.radius=0.7*(weights.get(n.record)||1);
   for (const e of graph.edges) {
@@ -160,6 +148,7 @@ signatureArtwork = function () {
   t.content.querySelectorAll('circle[r="1.55"]').forEach((node,i)=>{
     node.setAttribute('r',String(1.55+((records[i]?.weight||1)-1)*.4));
   });
+  t.content.querySelector('svg')?.setAttribute('xmlns','http://www.w3.org/2000/svg');
   return t.innerHTML;
 };
 
@@ -302,4 +291,5 @@ chrome.storage.onChanged.addListener(changes=>{
 window.addEventListener('storage',e=>{if(e.key===editKey(active))refresh();});
 state.recording=false;
 state.item=null;
+const releaseGraphics=installMotion(weightGraph);
 await refresh(true);

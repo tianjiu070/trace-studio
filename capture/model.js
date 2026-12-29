@@ -118,12 +118,20 @@ export function transition(p, s, tabId, now) {
     s.focus = null;
   }
   if (!page) return;
+  // A toolbar authorization created a zero-duration visit; begin measuring
+  // that same visit when the browser actually regains foreground.
+  const pending=s.pending;
+  delete s.pending;
+  if (pending?.id===tabId && pending.page===page) {
+    s.focus={...pending,since:now};
+    return;
+  }
   append(p, {type:'visit', at:now, page, ms:0});
   s.focus = {id:tabId, page, since:now, index:p.events.length-1};
 }
 
-export function mark(p, s, id, type, text, now) {
-  if (!markers.includes(type) || s?.pid !== p.id || s.paused || s.focus?.id !== id || !s.grants[id])
+export function mark(p, s, id, type, text, now, verifiedPage) {
+  if (!markers.includes(type) || s?.pid !== p.id || s.paused || !s.grants[id] || (s.focus?.id !== id && verifiedPage !== s.grants[id]))
     fail('Authorize and focus this page first.');
   append(p, {type, at:now, page:s.grants[id], label:label(text)});
 }
