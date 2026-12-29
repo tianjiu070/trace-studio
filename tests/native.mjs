@@ -40,7 +40,10 @@ async function popup(page) {
   // The same shortcut a person uses, so Chromium itself issues activeTab.
   const key=(...args)=>execFileSync('xdotool',args,{encoding:'utf8'}).trim();
   const id=key('search','--onlyvisible','--name','TRACE fixture').split('\n').at(-1);
-  key('windowfocus','--sync',id);
+  // Xvfb provides a display only. Activate via its window manager before
+  // issuing the shortcut, so Chrome observes real foreground ownership.
+  key('windowactivate','--sync',id);
+  await until(()=>page.evaluate(()=>document.hasFocus()),'foreground browser window');
   key('key','--clearmodifiers','ctrl+shift+y');
   const target=await until(async()=>{
     const targets=await (await fetch('http://127.0.0.1:'+port+'/json/list')).json();
