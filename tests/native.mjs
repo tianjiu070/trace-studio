@@ -65,7 +65,25 @@ async function popup(page) {
       ws.send(JSON.stringify({id,method:'Runtime.evaluate',params:{expression,returnByValue:true,userGesture:true}}));
     });
   }
-  const visible=selector=>until(()=>evaluate('!!document.querySelector('+JSON.stringify(selector)+')?.getClientRects().length'),selector);
+  const visible=async selector=>{
+    try { await until(()=>evaluate('!!document.querySelector('+JSON.stringify(selector)+')?.getClientRects().length'),selector); }
+    catch (error) {
+      const info=await evaluate(`(async()=>{
+        const win=await chrome.windows.getLastFocused();
+        const [tab]=await chrome.tabs.query({active:true,currentWindow:true});
+        return {
+          status:document.querySelector('#status').textContent,
+          message:document.querySelector('#notice').textContent,
+          focus:win.focused,type:win.type,window:win.id,tab:tab?.id,
+          current:tab?.windowId,idle:await chrome.idle.queryState(60),
+          hasURL:!!tab?.url,tabState:tab?.status,
+          session:(await chrome.storage.session.get('session')).session
+        };
+      })()`);
+      console.log('Popup diagnostics',JSON.stringify(info));
+      throw error;
+    }
+  };
   return {
     visible,
     async click(selector) {
