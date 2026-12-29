@@ -9,6 +9,8 @@ Extract the ZIP and load the folder containing manifest.json as an unpacked exte
 
 The extension measures time on individually approved foreground pages, detects returns and suggests comparisons using local rules. Only deliberate markers create turning points. No page content is captured. The device export contains geometry and links without private notes. Run `npm test` for repository checks and see [the controlled browser test](tests/browser.mjs) for the complete UI path.
 
+Optional [Figma development plugin](figma/README.md) collects page-local edit counts after explicit opt-in. Its export feeds Develop through the same offline JSON importer. Tested with a simulated Figma event source.
+
 ## Website
 
 Latest TRACE Visual Source Preview edition, adapted for GitHub Pages. Deployment instructions: [PUBLISHING.md](PUBLISHING.md).

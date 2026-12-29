@@ -1,5 +1,6 @@
 dist/
 evidence/
+figma-build/
 node_modules/
 .openai/
 .git/

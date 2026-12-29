@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<style>
+body{margin:18px;font:13px/1.45 system-ui,sans-serif;background:var(--figma-color-bg,#fafaf6);color:var(--figma-color-text,#40433e)}
+header,section,footer{display:flex;align-items:center;justify-content:space-between;gap:6px}
+header{letter-spacing:.12em}
+section{margin:16px 0}
+strong{display:block;font-size:20px}
+button{border:1px solid #9b9d9588;border-radius:8px;font:inherit;background:transparent;color:inherit;cursor:pointer;padding:9px 11px}
+button:disabled{opacity:.4;cursor:default}
+#start{width:100%;background:#4c5d50;color:white}
+p,small{font-size:12px}
+[hidden]{display:none!important}
+</style>
+<header><b>TRACE</b><span id="badge">OFF</span></header>
+<p>Opt in to local node change counts on this page. No artwork, names or content. Switching pages stops capture. Counts may include tool operations.</p>
+<section>
+<div><strong id="created">0</strong>Created</div>
+<div><strong id="modified">0</strong>Modified</div>
+<div><strong id="removed">0</strong>Removed</div>
+</section>
+<footer><button id="start">Allow this page &amp; start</button><button id="stop" hidden>Stop</button>
+<button id="export" hidden>Export JSON</button><button id="clear" hidden>Clear</button></footer>
+<p id="status" role="status">Off. Closing discards unsaved counts.</p>
+<small>Local only · grouped into 30-second intervals</small>
+<script>
+const byId=id=>document.getElementById(id);
+for (const type of ['start','stop','clear','export']) byId(type).onclick=()=>parent.postMessage({pluginMessage:{type}},'*');
+window.onmessage=event=>{
+  if(event.source!==parent) return;
+  const message=event.data.pluginMessage;
+  if(!message) return;
+  if(message.type==='status'){
+    byId('badge').textContent=message.active?'● REC':'OFF';
+    byId('status').textContent=message.reason;
+    for(const key of ['created','modified','removed']) byId(key).textContent=message.totals[key];
+    byId('start').hidden=message.active || !!message.count;
+    byId('stop').hidden=!message.active;
+    byId('export').hidden=byId('clear').hidden=message.active || !message.count;
+  } else if(message.type==='archive'){
+    const a=document.createElement('a');
+    a.href=URL.createObjectURL(new Blob([JSON.stringify(message.data,null,2)],{type:'application/json'}));
+    a.download='trace-figma.json';
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},2000);
+  }
+};
+</script>
+</html>

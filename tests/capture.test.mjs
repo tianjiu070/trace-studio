@@ -173,3 +173,7 @@ test('toolbar can authorize while it owns focus, but recording awaits browser fo
   assert.equal(live.projects[0].events.length,2);
   assert.equal(state.badge,'REC');
 });
+
+test('Figma counts require opt-in and ignore remote changes and sensitive data',async()=>{
+  (await import('./figma.mjs')).figmaFixture();
+});

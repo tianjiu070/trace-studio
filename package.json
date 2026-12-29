@@ -10,6 +10,7 @@
   "scripts": {
     "build": "node prepare-site.mjs",
     "test": "node run-checks.mjs && node --test tests/capture.test.mjs",
+    "figma": "node figma/build.mjs",
     "test:browser": "node tests/browser.mjs",
     "dev": "node preview.mjs",
     "preview": "node preview.mjs --static"

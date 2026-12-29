@@ -39,6 +39,7 @@ export function makeProject(name) {
 
 export function archive(p) {
   return {format: FORMAT, name: p.name, events: p.events.map(e =>
+    e.type === 'figma' ? {type:e.type, at:e.at, created:e.created, modified:e.modified, removed:e.removed} :
     e.type === 'visit' ? {type:e.type, at:e.at, page:e.page, ms:e.ms} :
       {type:e.type, at:e.at, page:e.page, label:e.label})};
 }
@@ -57,6 +58,16 @@ export function restore(text) {
   const p = makeProject(raw.name);
   let last = 0;
   for (const e of raw.events) {
+    if (e?.type==='figma') {
+      const counts=[e.created,e.modified,e.removed];
+      if (!exact(e,['type','at','created','modified','removed']) ||
+          !whole(e.at,Date.now()+60000) || last>e.at ||
+          !counts.every(n=>whole(n,1000000)) || !counts.some(Boolean))
+        fail('Invalid Figma counts.');
+      last=e.at;
+      p.events.push({type:'figma',at:e.at,created:e.created,modified:e.modified,removed:e.removed});
+      continue;
+    }
     const visit = e?.type === 'visit';
     if (!exact(e, ['type','at','page',visit ? 'ms' : 'label']) ||
         !whole(e.at, Date.now()+60000) || last > e.at ||
@@ -140,7 +151,8 @@ export function mark(p, s, id, type, text, now, verifiedPage) {
 // Navigation counts remain separate from user-confirmed source links.
 export function mapTrace(p) {
   const items = [], pages = new Map(), switches = new Map(), returns = new Map(), latest = new Map();
-  let prev, before;
+  let prev, before, lastBatch;
+  const iterations=[];
   const add = (id, e, stage, kind, title, body, from, weight) => {
     const record = {id, stage, kind, title, body, time:new Date(e.at).toISOString().slice(11,16)+' UTC',
       capture:true, page:e.page, weight, ...(from ? {from} : {})};
@@ -148,6 +160,15 @@ export function mapTrace(p) {
     return record;
   };
   for (const [index, e] of p.events.entries()) {
+    if (e.type==='figma') {
+      const total=e.created+e.modified+e.removed;
+      const n=add('f'+index,e,2,'note','Figma · '+total+' local changes',
+        'Page activity · '+e.created+' created, '+e.modified+' modified, '+e.removed+' removed. These are node change counts, not inferred decisions.',
+        null,Math.min(6,1+Math.floor(Math.log2(total))));
+      if (lastBatch) iterations.push({from:lastBatch,to:n.id,type:'iteration',count:1});
+      lastBatch=n.id;
+      continue;
+    }
     const num = e.page, name = 'Page '+String(num).padStart(2,'0'), id = 'p'+num;
     if (e.type === 'visit') {
       if (!pages.has(num)) {
@@ -191,7 +212,7 @@ export function mapTrace(p) {
     node.body = visits+' foreground visit(s) · '+(ms/1000).toFixed(1)+' s active · '+(visits-1)+' return(s). Local rule: approved source → Discover. No address or page content saved.';
     Object.assign(node, {visits, ms});
   }
-  const transitions = [...switches.values(), ...Array.from(returns.values(), ({n,other,count}) =>
+  const transitions = [...iterations,...switches.values(), ...Array.from(returns.values(), ({n,other,count}) =>
     ({from:other,to:n.id,type:'candidate',count}))];
   return {id:p.id, name:p.name, items, transitions};
 }

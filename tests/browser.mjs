@@ -233,6 +233,17 @@ try {
   }
   await studio.getByText('No local project.').waitFor();
   assert.deepEqual(await popup.evaluate(()=>Object.keys(localStorage).filter(k=>k.startsWith('trace-edits'))),[]);
+  const counts=(await import('./figma.mjs')).figmaFixture();
+  await popup.setInputFiles('#file',{name:'counts.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(counts))});
+  await popup.getByText('Imported as a separate project.').waitFor();
+  await studio.waitForSelector('.plane[data-stage="2"] [data-pin="f1"]');
+  assert.equal(await studio.locator('[data-pin]').count(),2);
+  assert.equal(await studio.locator('.node-decision').count(),0);
+  await step(popup,'clear','remove');
+  await step(popup,'remove');
+  await studio.getByText('No local project.').waitFor();
+  assert.equal((await read()).session,null);
+  console.log('Figma fixture → JSON import → 2 Develop nodes, no inferred decisions or browser grants.');
   if (process.env.TRACE_STRESS==='1') await (await import('./motion.mjs')).motionCheck(studio,send,origin);
   assert.deepEqual(external,[]);
   assert.deepEqual(errors,[]);
