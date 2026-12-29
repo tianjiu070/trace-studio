@@ -22,3 +22,4 @@
 @media(prefers-reduced-motion:reduce){
   .app *,.app *::before,.app *::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
 }
+.spatial-overview .scene.settled .world{animation:none}

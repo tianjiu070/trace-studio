@@ -123,6 +123,8 @@ try {
   await first.evaluate("document.querySelector('#name').value='Fold study'");
   await first.click('#create button');
   await first.click('#start');
+  await first.visible('#markers');
+  await first.evaluate("document.querySelector('#label').value='Translucent layers'");
   await first.click('#save');
   await until(async()=> (await read()).some(v=>v.type==='save'),'reference');
   await first.close();
@@ -136,12 +138,16 @@ try {
   await second.close();
   await wait(500);
   const third=await popup(a);
+  await third.visible('#markers');
+  await third.evaluate("document.querySelector('#label').value='Keep the folded edge'");
   await third.click('#point');
   await until(async()=> (await read()).some(v=>v.type==='point'),'decision');
   await third.click('#pause');
   await third.visible('#resume');
   assert.equal(await badge(),'II');
   await third.click('#resume');
+  await third.visible('#markers');
+  await third.evaluate("document.querySelector('#label').value='Final paper prototype'");
   await third.click('#deliver');
   await until(async()=> (await read()).some(v=>v.type==='deliver'),'outcome');
   await third.click('#end');
@@ -159,9 +165,35 @@ try {
   await studio.waitForSelector('#app:not([hidden]) [data-pin]',{timeout:12000});
   assert.equal(await studio.locator('[data-pin]').count(),6);
   assert.equal(await studio.locator('.plane:has([data-pin])').count(),4);
+  await studio.waitForFunction(()=>document.querySelectorAll('.thread-path[d]').length>100);
+  await studio.screenshot({path:'evidence/native-layers.png',animations:'disabled'});
   await studio.click('[data-live-map]');
   assert.equal(await studio.locator('[data-atlas-node]').count(),6);
-  console.log('PASS · Native Chrome extension → 4 layers → Trace Map with 6 nodes.');
+  await studio.screenshot({path:'evidence/native-map.png',animations:'disabled'});
+  await studio.click('.tabs [data-action="story"]');
+  await studio.getByText('Keep the folded edge',{exact:true}).first().waitFor();
+  await studio.screenshot({path:'evidence/native-story.png',animations:'disabled'});
+  await studio.click('[data-atlas-action="signature"]');
+  await studio.waitForSelector('.scene.merged .signature-filament',{state:'attached'});
+  await studio.screenshot({path:'evidence/native-signature.png',animations:'disabled'});
+  console.log('PASS · Native Chrome extension → 4 layers → Trace Map with 6 nodes → Story → Signature.');
+  // Start another session to check live refresh and revocation without altering
+  // the completed screenshots. No mock input or automatic site permissions.
+  const again=await popup(a);
+  await again.click('#start');
+  await again.visible('#markers');
+  await again.close();
+  await until(async()=>await badge()==='REC','new session');
+  await a.reload();
+  await until(async()=>await badge()==='WAIT','reload revocation');
+  const gated=await popup(a);
+  await gated.visible('#allow');
+  assert.equal(await gated.evaluate("document.querySelector('#markers').hidden"),true);
+  await gated.click('#end');
+  await gated.visible('#start');
+  await gated.close();
+  assert.equal(await badge(),'');
+  console.log('PASS · A reload revoked the tab. No new marker available before renewed consent.');
 } finally {
   if (context) await context.close();
   server.close();

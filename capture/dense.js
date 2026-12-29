@@ -2,7 +2,7 @@
 // For crowded scenes one backing canvas replaces thousands of animated attributes.
 const clamp=n=>Math.min(1,Math.max(0,n));
 const ease=t=>t*(2-t);
-export function denseScene(scene,graph) {
+export function denseScene(scene,graph,replay) {
   const canvas=document.createElement('canvas');
   canvas.className='threads';
   canvas.setAttribute('aria-hidden','true');
@@ -12,7 +12,7 @@ export function denseScene(scene,graph) {
   const pins=Array.from(scene.querySelectorAll('[data-pin]'));
   const points=graph.vertices.map(()=>({x:0,y:0}));
   const controls=graph.edges.map(()=>[{x:0,y:0},{x:0,y:0}]);
-  let began=performance.now(),focus,previousFocus,changedAt=began;
+  let began=replay ? performance.now() : -Infinity,focus,previousFocus,changedAt=began;
   const end=Math.max(...graph.edges.map(e=>e.birth),0)*1000+1920;
   const draw=(box,corners,now,reduced,geometryChanged,hovered)=>{
     const scale=Math.min(2,window.devicePixelRatio||1);

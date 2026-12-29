@@ -9,6 +9,7 @@ const base = {render,overview,atlasGeometry,atlasMaterial,recallReference,source
 const originals = new Map();
 const versions = new Map();
 let session, inMap = false, refreshing = false, again = false;
+let pendingUpdate=false, updateFrame;
 let active = new URLSearchParams(location.search).get('project');
 const editorKeys = ['title','body','stage','from','curated','archived','position'];
 
@@ -76,6 +77,7 @@ async function refresh(force=false) {
     const data = await request('read');
     session = data.session;
     if (!data.projects.length) {
+      pendingUpdate=false;
       state.newProject=false;
       state.form=null;
       active=null;
@@ -94,6 +96,7 @@ async function refresh(force=false) {
     }
     const exists = data.projects.some(p=>p.id===active);
     if (!force && exists && (state.screen==='work' || state.newProject || !localSaved)) {
+      pendingUpdate=true;
       setStatus();
       return;
     }
@@ -106,9 +109,20 @@ async function refresh(force=false) {
       inMap=false;
       $('#review').close();
     }
+    pendingUpdate=false;
+    const previous=project();
+    const visibleKey=p=>JSON.stringify(p?.items.map(v=>[v.id,v.kind,v.from,v.stage,v.title,v.weight]));
+    const sameProjects=exists && data.projects.length===db.projects.length && data.projects.every((p,i)=>p.id===db.projects[i].id);
     originals.clear();
     versions.clear();
     db={project:active,projects:data.projects.map(hydrate),templates:[],plain:false,reduced:false};
+    // A duration checkpoint normally changes only the inspector text. Preserve
+    // the same scene, scroll and rotation when the visible graph did not change.
+    if (!force && sameProjects && state.screen==='overview' && !inMap &&
+        visibleKey(previous)===visibleKey(project()) && !activeTraceId) {
+      setStatus();
+      return;
+    }
     undoDb=null;
     traceGraphCache=null;
     state.previewProjectId=active;
@@ -122,7 +136,8 @@ async function refresh(force=false) {
 // Replaying an archive should give the same geometry, even in a new local project.
 seed = function () {
   const p=project();
-  const facts=p.items.map(v=>[v.id,v.kind,v.stage,v.from||'',v.weight||1]).concat((p.transitions||[]).map(e=>[e.from,e.to,e.count]));
+  // Counts increase thickness without rearranging the entire network.
+  const facts=p.items.map(v=>[v.id,v.kind,v.stage,v.from||'']);
   return [...JSON.stringify(facts)].reduce((a,c)=>(a*31+c.charCodeAt(0))>>>0,17)%997;
 };
 
@@ -189,6 +204,7 @@ overview = function () {
 render = function () {
   if (!db.projects.length) return;
   base.render();
+  if (pendingUpdate && state.screen!=='work' && !state.newProject && localSaved) scheduleRefresh();
   const rail=$('.project-wheel');
   if (rail && db.projects.length!==5) {
     const center=db.projects.findIndex(p=>p.id===db.project);
@@ -285,8 +301,27 @@ window.addEventListener('submit',async e=>{
 },true);
 $('#device').onclick=()=>saveFile('trace-device.json',deviceTrace(project(),strataPosition));
 $('#update').onclick=()=>{ $('#review').close(); refresh(true); };
+function scheduleRefresh() {
+  pendingUpdate=true;
+  if (document.hidden || updateFrame) return;
+  updateFrame=requestAnimationFrame(()=>{
+    updateFrame=0;
+    if (pendingUpdate && !document.hidden) refresh();
+  });
+}
 chrome.storage.onChanged.addListener(changes=>{
-  if (changes.projects || changes.session) refresh();
+  if (changes.session) {
+    session=changes.session.newValue || null;
+    setStatus();
+  }
+  if (changes.projects) {
+    // Erasure is immediate even if this window is in the background.
+    if (!changes.projects.newValue?.some(p=>p.id===active)) refresh();
+    else scheduleRefresh();
+  }
+});
+document.addEventListener('visibilitychange',()=>{
+  if (pendingUpdate && !document.hidden) scheduleRefresh();
 });
 window.addEventListener('storage',e=>{if(e.key===editKey(active))refresh();});
 state.recording=false;

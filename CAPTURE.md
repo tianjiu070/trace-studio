@@ -11,7 +11,9 @@
 5. 可输入自己写的短标签，点 **Save reference**。另开一个标签页 B，点 **Allow this page**。回到 A。检查页面切换与回访。点 **Turning point** 主动确认转折，或 **Mark an outcome** 标记成果。
 6. 用 **Pause** 暂停，**Resume** 恢复，**End** 结束本次授权。换项目或导入前先结束。导航或刷新后重新授权。浏览器重启后须手动开始。
 7. 点 **Open TRACE**。在 Four layers 悬停或点开节点，在 Record 里写判断理由、调整 Stage、连接来源、Set aside 或 Mark a decision。**Trace Map** 查看实际顺序，**Workflow** 查看精选材料，**Story** 导出 Markdown，**Signature → Export imprint** 导出 SVG。左上角 **Local** 状态按钮可暂停、结束、刷新或导出设备 JSON。
-8. **Manage data → Export JSON** 保存当前项目的采集日志。**Import JSON** 创建独立副本，永不覆盖已有项目。可先导入 [合成演示日志](tests/paper-study.json)，不用开启采集就能检查四层。**Open sample studio** 打开原有五个示例项目，原版 Track on/off 仅表示该示例中的手工操作状态。
+8. **Manage data → Export JSON** 保存当前项目的采集日志。**Import JSON** 创建独立副本，永不覆盖已有项目。可先导入 [合成演示日志](tests/paper-study.json)，不用开启采集就能检查四层。**Open sample studio** 打开原有五个示例项目。也可以在真实项目左上角的 Local 菜单进入示例，再用 **Back to local** 返回。Sample 标签标明示例模式，Track on/off 只控制示例中的手工操作日志。切换视图不会打开或结束浏览器授权。
+
+工具栏弹窗在某些系统上会获得窗口焦点。此时网页计时停下，已授权页仍可接受手工标记。关闭弹窗并回到网页后才继续计时。开始或标记时会再次校验活动标签页和本次页面指纹。窗口失焦时还要核验唯一活动的扩展弹窗，普通标签页不能冒充弹窗。
 
 推荐复测第一步使用两个公开、无登录信息的普通网页。切到第三个未授权标签页时应显示 WAIT。记录中的 Page 01 仅是项目内的匿名别名。需要可点击的原始网址时，在自己的画布选择 **Website** 手动附加公开链接。不要粘贴带访问权限的地址。
 
@@ -49,6 +51,27 @@ One page has one source anchor. A resumed foreground interval counts as another 
 
 - Node 22+ · `npm test` runs the existing build and publication checks, followed by the capture tests. The website still runs with `npm run preview`. It has no background recording feature.
 - Optional developer test · install Playwright separately with `npm install --no-save --package-lock=false playwright`, then `npx playwright install chromium` and `npm run test:browser`. Alternatively set `CHROMIUM_PATH` to a local compatible executable. Set `TRACE_COMPARE=1` in a clone containing commit `0fb55ffa650eba1e1d31ee3ffb27e98e1e1d71c1` to include the original web screenshot comparison. The test writes only synthetic screenshots to ignored `evidence/`. It blocks all external requests including the original website's Google font import and compares both sides under identical fallback fonts.
+- [Native Chromium test](tests/native.mjs) · The capture branch has a read-only [test workflow](.github/workflows/capture-test.yml). Each run uses a fresh Chromium profile under Xvfb with a window manager. It loads the unpacked extension, invokes the toolbar shortcut, interacts with the popup and verifies evidence in Studio. Only synthetic loopback pages are used. This job never publishes a site. [Verified native capture run](https://github.com/tianjiu070/trace-studio/actions/runs/52579936818) recorded the sequence 1 → 2 → 1 and displayed six nodes on all four layers. Subsequent runs also check reload revocation and collect four synthetic screenshots under Actions → Artifacts for 30 days.
 - The controlled UI test opens the real popup, worker logic and Studio code. [platform.mjs](tests/platform.mjs) supplies simulated extension APIs, including active-tab and focus events. This test cannot certify native extension loading, permission prompts, OS idle signals, actual alarm timing, worker suspension or Edge compatibility. Follow the installation steps above to check those in a desktop browser. No Figma plugin, cloud AI, store publication or physical device is required for this browser edition.
 
 The original hosting instructions in PUBLISHING.md refer to the demo. Installing the local capture edition requires no Pages or deployment changes.
+
+## Motion and reproducible measurements
+
+Run `TRACE_STRESS=1 TRACE_COMPARE=1 npm run test:browser` in a clone with the base commit. The controlled fixture drives actual page controls using 3,500 synthetic events, 24 page aliases and 95 nodes. It checks rapid signature toggles, returning to a local project after viewing samples, cursor-centered wheel zoom, map pan, arranged card dragging, source curve updates and growth replay interrupted by reduced motion. Time measurements are diagnostic, not pass thresholds. The test does assert zero redundant geometry writes on unchanged projections and zero synchronous transform writes during a 100-event wheel burst.
+
+In a single 1,440 × 920 headless Chromium 151 environment, the same synthetic input produced the following observations. The earlier adapter was commit 7b9d352. Headless timings vary with hardware and system load.
+
+| Operation | Earlier adapter | Batched adapter |
+| --- | ---: | ---: |
+| Synchronous Overview click handler, median of 5 returns | 297.7 ms | 4.6 ms |
+| SVG coordinate writes, 9 unchanged draws | 19,845 | 0 |
+| 24-step pointer drag, wall time including automation | 4,064 ms | 671 ms |
+| Approximate 95th percentile of sampled drag frame intervals | 112 ms | 37 ms |
+| Synchronous transform writes for 100 wheel events | 100 | 0 |
+
+The wheel change is applied on the next animation frame. These measurements do not imply a guaranteed frame rate. Organic detail varied from 795 to 797 paths after the seed was stabilized. The number of evidence pins stayed at 95. In the same browser the original Overview, Workflow / Discover and Story PNGs were byte-identical before and after the extension changes.
+
+- [motion.js](capture/motion.js) caches the current graph, batches input with requestAnimationFrame, suspends hidden scenes, skips stationary projections, and creates the folded SVG only on demand. Returning to an unchanged view retains the full drawing. Use Replay growth to replay intentionally.
+- Up to 24 records use the original SVG renderer. Larger projects compute the same topology in [a local worker](capture/geometry.js) using identifiers, layer positions, relationships and weights. [dense.js](capture/dense.js) projects its cubic paths onto a high-DPI canvas with accessible DOM pins. If a worker cannot start, layout can fall back to the same synchronous graph builder. Changing the operating system's reduced-motion setting immediately reveals the final geometry.
+- [pan.js](capture/pan.js) moves cards and only their incident curves per frame. A gesture saves once, on release. Small timing updates preserve camera state. Added evidence can still change the topology. Frame rates on Edge, mobile, battery-saving profiles and physical hardware have not been benchmarked.

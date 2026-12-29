@@ -97,7 +97,13 @@ export function installMotion(weightGraph) {
     const scene=$('.scene');
     if (scene) {
       const entry=prepare(project());
-      current={scene,entry,anchors:Array.from(scene.querySelectorAll('.projection-anchor')),
+      const replay=!entry.shown;
+      if (!replay) {
+        scene.classList.remove('growing');
+        scene.classList.add('settled');
+      }
+      entry.shown=true;
+      current={scene,entry,replay,anchors:Array.from(scene.querySelectorAll('.projection-anchor')),
         pendingRotation:true,previous:null,drawing:true};
     }
     base.bindScene();
@@ -117,7 +123,7 @@ export function installMotion(weightGraph) {
     }
     if (entry.items.length>maxSvg && !c.dense) {
       if (!entry.graph) return false;
-      c.dense=denseScene(scene,entry.graph);
+      c.dense=denseScene(scene,entry.graph,c.replay);
     }
     const box=scene.getBoundingClientRect();
     if (!box.width || !box.height) return false;

@@ -84,6 +84,28 @@ export async function motionCheck(studio,send,origin) {
   assert.equal(results.pins,95);
   assert.ok(results.paths>100);
   assert.ok(results.transformed.includes('scale'));
+  assert.equal(results.idleWrites,0);
+  assert.equal(results.syncWrites,0);
+  await studio.click('[data-live-map]');
+  await studio.waitForSelector('canvas.threads');
+  const ink=()=>studio.locator('canvas.threads').evaluate(canvas=>{
+    const data=canvas.getContext('2d').getImageData(0,0,canvas.width,canvas.height).data;
+    let count=0;
+    for (let i=3;i<data.length;i+=4) if(data[i]) count++;
+    return count;
+  });
+  await studio.waitForTimeout(300);
+  const full=await ink();
+  assert.ok(full>500);
+  await studio.click('[data-action="replay-growth"]');
+  await studio.waitForTimeout(100);
+  const early=await ink();
+  assert.ok(early<full/2);
+  await studio.emulateMedia({reducedMotion:'reduce'});
+  await studio.waitForTimeout(450);
+  const reduced=await ink();
+  assert.ok(reduced>=full*.95);
+  Object.assign(results,{full,early,reduced});
   console.log('Motion benchmark',JSON.stringify(results));
   return results;
 }
