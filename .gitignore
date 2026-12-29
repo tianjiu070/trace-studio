@@ -1,4 +1,5 @@
 dist/
+evidence/
 node_modules/
 .openai/
 .git/

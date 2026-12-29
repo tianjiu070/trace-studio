@@ -1,0 +1,15 @@
+#app[hidden],.app:has(.capture-map) .project-rail{display:none}
+@media(prefers-reduced-motion:reduce){.app.edition-signature .signature-filament{stroke-dashoffset:0}}
+#review{border:1px solid #deded6;max-width:min(410px,90vw);padding:26px;border-radius:20px;background:#fafaf6;color:#51524c;box-shadow:0 20px 60px #3333}
+#review::backdrop{background:#3332;backdrop-filter:blur(4px)}
+#review p{font-size:13px;line-height:1.55}
+#review h2{font-size:18px;font-weight:550;margin:6px 0 20px}
+#review form{float:right}
+#review button{margin:4px 3px 4px 0}
+.capture-map{height:100%;display:grid;grid-template-rows:auto minmax(0,1fr);gap:16px;padding:20px}
+.capture-map header{display:flex;align-items:center;gap:15px}
+.capture-map small{color:#787970}
+.capture-map .atlas-canvas{min-height:240px}
+.capture-map .atlas-lines path.sequence-line{stroke-width:1.4}
+.capture-reason{padding:12px 14px;background:#e9ede3;border-radius:12px;margin:0 0 16px;font-size:12px;line-height:1.6}
+@media(max-width:780px){.capture-map small,.scene-tools [data-live-map] .icon{display:none}}

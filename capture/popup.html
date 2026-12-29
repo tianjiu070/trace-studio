@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>TRACE · Local capture</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <header><strong>TRACE</strong><span id="status" role="status">Off</span></header>
+  <main>
+    <div class="row"><label for="projects">Project</label><button id="new" class="quiet">+ New project</button></div>
+    <select id="projects" hidden></select>
+    <form id="create" hidden>
+      <input id="name" required maxlength="60" aria-label="Project name" placeholder="Project name">
+      <button>Create</button>
+    </form>
+    <section>
+      <div class="row"><label>Current page</label><small id="host"></small></div>
+      <p id="scope"></p>
+      <button id="start" class="primary" hidden>Allow this page &amp; start</button>
+      <button id="allow" class="primary" hidden>Allow this page</button>
+      <div class="pair"><button id="pause" hidden>Pause</button><button id="resume" class="primary" hidden>Resume</button><button id="end" hidden>End</button></div>
+      <div id="markers" hidden>
+        <input id="label" placeholder="Your label (optional)" maxlength="60" aria-label="Marker label">
+        <div class="pair"><button id="save">Save reference</button><button id="point">Turning point</button></div>
+        <button id="deliver">Mark an outcome</button>
+      </div>
+    </section>
+    <div class="row"><label>Local record</label><small id="count"></small></div>
+    <button id="open" class="primary">Open TRACE</button>
+    <div class="row"><button id="demo" class="quiet">Open sample studio</button><button id="data" class="quiet" aria-expanded="false">Manage data</button></div>
+    <div id="tools" hidden>
+      <p>JSON contains the project name, events and labels. Studio edits stay here. Imported files create separate projects.</p>
+      <div class="pair"><button id="export">Export JSON</button><button id="import">Import JSON</button></div>
+      <input type="file" id="file" accept="application/json,.json" hidden>
+      <button id="clear" class="quiet">Clear selected project and edits</button>
+      <div id="confirm" hidden><p>Delete this project permanently from this browser?</p>
+        <div class="pair"><button id="cancel">Cancel</button><button id="remove">Delete project</button></div>
+      </div>
+    </div>
+    <output id="notice" aria-live="polite"></output>
+    <footer>Only approved tabs while active. Visits, duration and your labels stay on this device. No page text, screenshots or saved URLs. Local rules only.</footer>
+  </main>
+  <script type="module" src="popup.js"></script>
+</body>
+</html>

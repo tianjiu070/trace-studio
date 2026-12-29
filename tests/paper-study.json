@@ -1,0 +1,48 @@
+{
+  "format": "trace.capture/1",
+  "name": "Paper study · synthetic",
+  "events": [
+    {
+      "type": "visit",
+      "page": 1,
+      "at": 1767261600000,
+      "ms": 34500
+    },
+    {
+      "type": "save",
+      "page": 1,
+      "at": 1767261610000,
+      "label": "Translucent layers"
+    },
+    {
+      "type": "visit",
+      "page": 2,
+      "at": 1767261640000,
+      "ms": 16000
+    },
+    {
+      "type": "visit",
+      "page": 1,
+      "at": 1767261660000,
+      "ms": 28000
+    },
+    {
+      "type": "point",
+      "page": 1,
+      "at": 1767261670000,
+      "label": "Keep the folded edge"
+    },
+    {
+      "type": "visit",
+      "page": 1,
+      "at": 1767261700000,
+      "ms": 11000
+    },
+    {
+      "type": "deliver",
+      "page": 1,
+      "at": 1767261702000,
+      "label": "Final paper prototype"
+    }
+  ]
+}

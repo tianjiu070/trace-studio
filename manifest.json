@@ -1,0 +1,15 @@
+{
+  "manifest_version": 3,
+  "minimum_chrome_version": "120",
+  "name": "TRACE · Local capture",
+  "version": "1.0.0",
+  "description": "Turn explicitly approved pages into a local four-layer design trace. No browsing history, page contents or cloud.",
+  "incognito": "not_allowed",
+  "permissions": ["activeTab", "storage", "idle", "alarms"],
+  "commands": {"_execute_action": {"suggested_key": {"default": "Ctrl+Shift+Y", "mac": "Command+Shift+Y"}}},
+  "action": {"default_title": "TRACE · Off", "default_popup": "capture/popup.html"},
+  "background": {"service_worker": "capture/worker.js", "type": "module"},
+  "content_security_policy": {
+    "extension_pages": "default-src 'self'; script-src 'self'; connect-src 'none'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'none'"
+  }
+}

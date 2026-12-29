@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>TRACE · Local studio</title>
+  <base href="../"><link rel="icon" href="favicon.svg">
+  <link rel="stylesheet" href="studio.css"><link rel="stylesheet" href="filament.css">
+  <link rel="stylesheet" href="process-atlas.css"><link rel="stylesheet" href="collections.css">
+  <link rel="stylesheet" href="thought-chains.css"><link rel="stylesheet" href="capture/studio.css">
+</head>
+<body>
+  <div id="app" hidden></div><div id="notice" role="status" aria-live="polite"></div>
+  <dialog id="review">
+    <form method="dialog"><button class="subtle-button">Close</button></form>
+    <h2>Local capture</h2>
+    <p id="summary"></p>
+    <p>Use the extension on a page to allow it. Select a record to edit its stage, explain a choice or set it aside.</p>
+    <p>Local rules suggest comparisons from alternating visits. Only you mark a decision. The signature is a process symbol, not proof of ownership.</p>
+    <div id="session-actions"></div>
+    <button class="secondary" id="device">Export device JSON</button>
+    <button class="secondary" id="update">Refresh records</button>
+  </dialog>
+  <script defer src="site-config.js"></script>
+  <script defer src="studio.js"></script>
+  <script type="module" src="capture/studio.js"></script>
+</body>
+</html>
