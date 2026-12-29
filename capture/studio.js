@@ -3,6 +3,9 @@
 import {mapTrace,deviceTrace} from './model.js';
 import {request,saveFile,editKey} from './client.js';
 
+// Cancel the hidden demo's startup frame before installing the live model.
+cancelAnimationFrame(linkFrame);
+resizeObserver?.disconnect();
 const base = {render,overview,atlasGeometry,atlasMaterial,recallReference,sourceVisual,
   sourceLabel,buildTraceTopology,signatureArtwork,work,atlasAssistant};
 const originals = new Map();
@@ -130,7 +133,7 @@ async function refresh(force=false) {
 // Replaying an archive should give the same geometry, even in a new local project.
 seed = function () {
   const p=project();
-  const facts=p.items.map(v=>[v.id,v.kind,v.stage,v.from||'',v.weight||1]).concat(p.transitions.map(e=>[e.from,e.to,e.count]));
+  const facts=p.items.map(v=>[v.id,v.kind,v.stage,v.from||'',v.weight||1]).concat((p.transitions||[]).map(e=>[e.from,e.to,e.count]));
   return [...JSON.stringify(facts)].reduce((a,c)=>(a*31+c.charCodeAt(0))>>>0,17)%997;
 };
 

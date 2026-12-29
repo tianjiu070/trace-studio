@@ -62,7 +62,7 @@ async function popup(page) {
         else resolve(message.result.result.value);
       };
       ws.addEventListener('message',receive);
-      ws.send(JSON.stringify({id,method:'Runtime.evaluate',params:{expression,returnByValue:true,userGesture:true}}));
+      ws.send(JSON.stringify({id,method:'Runtime.evaluate',params:{expression,returnByValue:true,userGesture:true,awaitPromise:true}}));
     });
   }
   const visible=async selector=>{
